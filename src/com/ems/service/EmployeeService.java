@@ -1,13 +1,20 @@
 package com.ems.service;
 
 import com.ems.exception.DuplicateEmailException;
+import com.ems.exception.EmployeeNotFoundException;
 import com.ems.exception.InvalidEmployeeDataException;
 import com.ems.model.Employee;
 import com.ems.repository.EmployeeRepository;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
 
 /**
@@ -38,6 +45,102 @@ public class EmployeeService {
         }
         candidate.setId(repository.nextId());
         return repository.save(candidate);
+    }
+
+    /**
+     * Lists employees with optional search, department filter, status filter, and sorting.
+     */
+    public List<Employee> listEmployees(String search, String department, String status,
+                                        String sortBy, String sortDir) {
+        String query = safeTrim(search).toLowerCase(Locale.ROOT);
+        String deptFilter = safeTrim(department);
+        String statusFilter = safeTrim(status);
+
+        Comparator<Employee> comparator = buildComparator(safeTrim(sortBy));
+        if ("desc".equalsIgnoreCase(safeTrim(sortDir))) {
+            comparator = comparator.reversed();
+        }
+
+        return repository.findAll().stream()
+                .filter(e -> matchesSearch(e, query))
+                .filter(e -> deptFilter.isEmpty() || deptFilter.equalsIgnoreCase("All")
+                        || e.getDepartment().equalsIgnoreCase(deptFilter))
+                .filter(e -> statusFilter.isEmpty() || statusFilter.equalsIgnoreCase("All")
+                        || e.getStatus().equalsIgnoreCase(statusFilter))
+                .sorted(comparator)
+                .toList();
+    }
+
+    /**
+     * Returns a single employee by ID or throws EmployeeNotFoundException.
+     */
+    public Employee getEmployeeById(String id) {
+        return repository.findById(safeTrim(id))
+                .orElseThrow(() -> new EmployeeNotFoundException("Employee not found with ID: " + id));
+    }
+
+    /**
+     * Computes summary statistics across all registered employees.
+     */
+    public Map<String, Object> getStats() {
+        List<Employee> all = repository.findAll();
+        long activeCount = 0;
+        long onLeaveCount = 0;
+        long inactiveCount = 0;
+        double totalSalary = 0.0;
+        Map<String, Integer> departmentCounts = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+
+        for (Employee e : all) {
+            switch (e.getStatus()) {
+                case "Active" -> activeCount++;
+                case "On Leave" -> onLeaveCount++;
+                case "Inactive" -> inactiveCount++;
+                default -> { }
+            }
+            totalSalary += e.getSalary();
+            departmentCounts.merge(e.getDepartment(), 1, Integer::sum);
+        }
+
+        double averageSalary = all.isEmpty() ? 0.0 : Math.round((totalSalary / all.size()) * 100.0) / 100.0;
+
+        Map<String, Object> stats = new LinkedHashMap<>();
+        stats.put("totalEmployees", all.size());
+        stats.put("activeEmployees", activeCount);
+        stats.put("onLeaveEmployees", onLeaveCount);
+        stats.put("inactiveEmployees", inactiveCount);
+        stats.put("departmentCount", departmentCounts.size());
+        stats.put("averageSalary", averageSalary);
+        stats.put("totalPayroll", Math.round(totalSalary * 100.0) / 100.0);
+        stats.put("departmentCounts", departmentCounts);
+        return stats;
+    }
+
+    private boolean matchesSearch(Employee e, String query) {
+        if (query.isEmpty()) {
+            return true;
+        }
+        return containsIgnoreCase(e.getId(), query)
+                || containsIgnoreCase(e.getFullName(), query)
+                || containsIgnoreCase(e.getEmail(), query)
+                || containsIgnoreCase(e.getDepartment(), query)
+                || containsIgnoreCase(e.getRole(), query)
+                || containsIgnoreCase(e.getLocation(), query);
+    }
+
+    private boolean containsIgnoreCase(String value, String lowercaseQuery) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(lowercaseQuery);
+    }
+
+    private Comparator<Employee> buildComparator(String sortBy) {
+        return switch (sortBy.toLowerCase(Locale.ROOT)) {
+            case "name", "fullname" -> Comparator.comparing(Employee::getFullName, String.CASE_INSENSITIVE_ORDER);
+            case "department" -> Comparator.comparing(Employee::getDepartment, String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(Employee::getFullName, String.CASE_INSENSITIVE_ORDER);
+            case "salary" -> Comparator.comparingDouble(Employee::getSalary);
+            case "joindate" -> Comparator.comparing(Employee::getJoinDate, String.CASE_INSENSITIVE_ORDER);
+            case "status" -> Comparator.comparing(Employee::getStatus, String.CASE_INSENSITIVE_ORDER);
+            default -> Comparator.comparing(Employee::getId, String.CASE_INSENSITIVE_ORDER);
+        };
     }
 
     EmployeeRepository getRepository() {
