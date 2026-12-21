@@ -21,6 +21,7 @@ const els = {
   resetFiltersBtn: document.getElementById("resetFiltersBtn"),
   resultsCount: document.getElementById("resultsCount"),
   tableBody: document.getElementById("employeeTableBody"),
+  exportCsvBtn: document.getElementById("exportCsvBtn"),
   openCreateBtn: document.getElementById("openCreateBtn"),
   employeeModal: document.getElementById("employeeModal"),
   modalTitle: document.getElementById("modalTitle"),
@@ -294,7 +295,58 @@ async function handleConfirmDelete() {
   }
 }
 
+function csvCell(value) {
+  const text = String(value ?? "");
+  if (/[",\n\r]/.test(text)) {
+    return `"${text.replaceAll('"', '""')}"`;
+  }
+  return text;
+}
+
+function exportEmployeesCsv() {
+  if (!state.employees.length) {
+    showToast("No employee records to export.", "error");
+    return;
+  }
+  const headers = [
+    "ID",
+    "Full Name",
+    "Email",
+    "Phone",
+    "Department",
+    "Role",
+    "Salary (INR)",
+    "Status",
+    "Join Date",
+    "Location",
+  ];
+  const rows = state.employees.map((e) => [
+    e.id,
+    e.fullName,
+    e.email,
+    e.phone,
+    e.department,
+    e.role,
+    e.salary,
+    e.status,
+    e.joinDate,
+    e.location,
+  ]);
+  const csv = [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `employees-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  showToast(`Exported ${state.employees.length} employee record(s) to CSV.`);
+}
+
 function wireEvents() {
+  els.exportCsvBtn.addEventListener("click", exportEmployeesCsv);
   els.openCreateBtn.addEventListener("click", openCreateModal);
   els.closeModalBtn.addEventListener("click", closeEmployeeModal);
   els.cancelModalBtn.addEventListener("click", closeEmployeeModal);
