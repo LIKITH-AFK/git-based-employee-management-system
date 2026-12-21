@@ -371,6 +371,11 @@ body {
   color: #475569;
 }
 
+.data-table td:nth-child(6),
+.data-table td:nth-child(7) {
+  white-space: nowrap;
+}
+
 .col-actions {
   text-align: right;
   white-space: nowrap;

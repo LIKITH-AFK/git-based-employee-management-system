@@ -151,7 +151,17 @@ git log --graph --oneline --decorate --all
 
 ## Screenshots
 
-Screenshots demonstrating Git commands, branch graph, commit history, and the running web application are saved in [`docs/screenshots/`](docs/screenshots/).
+### Web Dashboard
+![Employee Management System Dashboard](docs/screenshots/04-web-dashboard.png)
+
+### Git Branches, Status & `.gitignore` Verification
+![Git Branches and Status](docs/screenshots/01-git-branches-and-status.png)
+
+### Git Commit History & Feature Branch Merges
+![Git Commit History](docs/screenshots/02-git-commit-history.png)
+
+### JDK 21 Build & Automated Test Suite
+![Build and Tests](docs/screenshots/03-build-and-tests.png)
 
 ---
 
