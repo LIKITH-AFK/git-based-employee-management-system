@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Employee Management System | TeamPulse</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">EM</div>
+        <div>
+          <h1>Employee Management System</h1>
+          <p class="brand-sub">Java 21 REST API &bull; Persistent JSON Storage &bull; Git Workflow</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="status-badge" id="apiStatus">
+          <span class="status-dot"></span> Connecting...
+        </span>
+        <button class="btn btn-primary" id="openCreateBtn" type="button">
+          <span aria-hidden="true">+</span> Register Employee
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="stats-grid" aria-label="Employee summary statistics">
+        <article class="stat-card">
+          <span class="stat-label">Total Employees</span>
+          <strong class="stat-value" id="statTotal">0</strong>
+          <span class="stat-meta">Registered records</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Active Staff</span>
+          <strong class="stat-value accent-green" id="statActive">0</strong>
+          <span class="stat-meta" id="statLeaveMeta">0 on leave</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Departments</span>
+          <strong class="stat-value accent-indigo" id="statDepts">0</strong>
+          <span class="stat-meta">Active business units</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Average Salary</span>
+          <strong class="stat-value" id="statAvgSalary">&#8377;0</strong>
+          <span class="stat-meta" id="statPayrollMeta">Annual payroll: &#8377;0</span>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="toolbar">
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">&#128269;</span>
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="Search by ID, name, email, role, or location..."
+              aria-label="Search employees"
+            />
+          </div>
+
+          <div class="filters">
+            <select id="deptFilter" aria-label="Filter by department">
+              <option value="All">All Departments</option>
+              <option value="Engineering">Engineering</option>
+              <option value="Product">Product</option>
+              <option value="Design">Design</option>
+              <option value="Human Resources">Human Resources</option>
+              <option value="Finance">Finance</option>
+              <option value="Marketing">Marketing</option>
+              <option value="Operations">Operations</option>
+            </select>
+
+            <select id="statusFilter" aria-label="Filter by status">
+              <option value="All">All Statuses</option>
+              <option value="Active">Active</option>
+              <option value="On Leave">On Leave</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+
+            <select id="sortSelect" aria-label="Sort employees">
+              <option value="id:asc">Sort: ID (Asc)</option>
+              <option value="name:asc">Sort: Name (A-Z)</option>
+              <option value="name:desc">Sort: Name (Z-A)</option>
+              <option value="department:asc">Sort: Department</option>
+              <option value="salary:desc">Sort: Salary (High-Low)</option>
+              <option value="salary:asc">Sort: Salary (Low-High)</option>
+              <option value="joinDate:desc">Sort: Newest Joined</option>
+            </select>
+
+            <button class="btn btn-secondary" id="resetFiltersBtn" type="button">Reset</button>
+          </div>
+        </div>
+
+        <div class="table-meta">
+          <span id="resultsCount">Showing 0 employees</span>
+          <span class="table-hint">Click Edit to update details or Delete to remove a record</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Employee</th>
+                <th>Department</th>
+                <th>Role</th>
+                <th>Location</th>
+                <th>Salary (INR)</th>
+                <th>Joined</th>
+                <th>Status</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="employeeTableBody">
+              <tr>
+                <td colspan="9" class="empty-cell">Loading employee directory...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>
+        Built by <strong>Likith Sai Ram Guri</strong> &bull;
+        Java 21, REST API, HTML5, CSS3, Fetch API &amp; Async/Await
+      </p>
+    </footer>
+  </div>
+
+  <!-- Create / Edit Employee Modal -->
+  <div class="modal-backdrop hidden" id="employeeModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalTitle">Register Employee</h2>
+          <p class="modal-sub" id="modalSubtitle">Add a new team member to the directory.</p>
+        </div>
+        <button class="icon-btn" id="closeModalBtn" type="button" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="employeeForm" novalidate>
+        <input type="hidden" id="empId" />
+        <div class="form-alert hidden" id="formError" role="alert"></div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Full Name *</span>
+            <input type="text" id="fullName" required placeholder="e.g., Kiran Verma" />
+          </label>
+
+          <label class="field">
+            <span>Email Address *</span>
+            <input type="email" id="email" required placeholder="e.g., kiran.verma@company.com" />
+          </label>
+
+          <label class="field">
+            <span>Phone Number</span>
+            <input type="tel" id="phone" placeholder="e.g., +91 9876543210" />
+          </label>
+
+          <label class="field">
+            <span>Department *</span>
+            <select id="department" required>
+              <option value="">Select department</option>
+              <option value="Engineering">Engineering</option>
+              <option value="Product">Product</option>
+              <option value="Design">Design</option>
+              <option value="Human Resources">Human Resources</option>
+              <option value="Finance">Finance</option>
+              <option value="Marketing">Marketing</option>
+              <option value="Operations">Operations</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Role / Title *</span>
+            <input type="text" id="role" required placeholder="e.g., Backend Engineer" />
+          </label>
+
+          <label class="field">
+            <span>Location</span>
+            <input type="text" id="location" placeholder="e.g., Hyderabad" />
+          </label>
+
+          <label class="field">
+            <span>Annual Salary (INR) *</span>
+            <input type="number" id="salary" required min="0" step="1000" placeholder="e.g., 950000" />
+          </label>
+
+          <label class="field">
+            <span>Join Date</span>
+            <input type="date" id="joinDate" />
+          </label>
+
+          <label class="field field-full">
+            <span>Employment Status</span>
+            <select id="status">
+              <option value="Active">Active</option>
+              <option value="On Leave">On Leave</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="cancelModalBtn" type="button">Cancel</button>
+          <button class="btn btn-primary" id="submitEmployeeBtn" type="submit">Save Employee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <div>
+          <h2 id="deleteModalTitle">Delete Employee</h2>
+          <p class="modal-sub">This action removes the employee record permanently.</p>
+        </div>
+        <button class="icon-btn" id="closeDeleteBtn" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>
+          Are you sure you want to delete <strong id="deleteEmpName"></strong>
+          (<span id="deleteEmpId"></span>)?
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelDeleteBtn" type="button">Cancel</button>
+        <button class="btn btn-danger" id="confirmDeleteBtn" type="button">Delete Record</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
