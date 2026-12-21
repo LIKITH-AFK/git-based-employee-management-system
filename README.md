@@ -140,7 +140,7 @@ All features were developed on dedicated branches and integrated into `main` usi
 | `feature/employee-update-delete` | Update/delete service methods, `EmployeeHttpServer`, `App` entry point |
 | `feature/web-ui` | Responsive HTML5/CSS3/JS dashboard, CRUD modals, toast notifications |
 | `feature/tests-and-docs` | Automated verification suite, `README.md`, `docs/PROJECT_SUMMARY.md` |
-| `feature/export-csv` | Enhancement branch adding CSV export support for Pull Request review & merge on GitHub |
+| `feature/export-csv` | Enhancement branch adding CSV export — merged via [Pull Request #1](https://github.com/LIKITH-AFK/git-based-employee-management-system/pull/1) (`c19308d`) |
 
 Check the commit graph locally with:
 ```bash
@@ -159,6 +159,15 @@ git log --graph --oneline --decorate --all
 
 ### Git Commit History & Feature Branch Merges
 ![Git Commit History](docs/screenshots/02-git-commit-history.png)
+
+### GitHub Repository Home
+![GitHub Repository Home](docs/screenshots/06-github-repo-home.png)
+
+### Merged Pull Request (#1)
+![GitHub Merged Pull Request](docs/screenshots/05-github-merged-pr.png)
+
+### GitHub Branches
+![GitHub Branches](docs/screenshots/07-github-branches.png)
 
 ### JDK 21 Build & Automated Test Suite
 ![Build and Tests](docs/screenshots/03-build-and-tests.png)
