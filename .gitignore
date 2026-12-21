@@ -1,0 +1,36 @@
+# Compiled Java bytecode and build output
+*.class
+out/
+bin/
+target/
+build/
+*.jar
+*.war
+*.ear
+
+# Runtime data (generated locally; seed file stays tracked)
+data/employees.json
+data/*.tmp
+*.log
+
+# IDE and editor configuration
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+.metadata/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Node / temporary tooling (if added later)
+node_modules/
+npm-debug.log*
+
+# Environment and secrets
+.env
+*.local
