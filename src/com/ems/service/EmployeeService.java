@@ -80,6 +80,35 @@ public class EmployeeService {
     }
 
     /**
+     * Updates an existing employee record while preserving ID and enforcing unique email.
+     */
+    public Employee updateEmployee(String id, Employee input) {
+        String cleanId = safeTrim(id);
+        repository.findById(cleanId)
+                .orElseThrow(() -> new EmployeeNotFoundException("Employee not found with ID: " + cleanId));
+
+        Employee updated = normalizeAndValidate(input, cleanId);
+        repository.findByEmail(updated.getEmail()).ifPresent(existing -> {
+            if (!existing.getId().equals(cleanId)) {
+                throw new DuplicateEmailException(
+                        "Another employee is already using email '" + updated.getEmail() + "'.");
+            }
+        });
+        return repository.save(updated);
+    }
+
+    /**
+     * Deletes an employee record by ID or throws EmployeeNotFoundException if absent.
+     */
+    public void deleteEmployee(String id) {
+        String cleanId = safeTrim(id);
+        boolean deleted = repository.deleteById(cleanId);
+        if (!deleted) {
+            throw new EmployeeNotFoundException("Employee not found with ID: " + cleanId);
+        }
+    }
+
+    /**
      * Computes summary statistics across all registered employees.
      */
     public Map<String, Object> getStats() {
